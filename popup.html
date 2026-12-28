@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Flowtone · Timer</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <img alt="" src="icons/48.png" width="24" height="24" /><strong>Flowtone</strong>
+      <button id="studio" title="Open Studio in this window" aria-label="Open Studio">
+        <span>Studio</span><i data-icon="open"></i>
+      </button>
+    </header>
+    <main>
+      <section>
+        <div id="phase">Checking timer…</div>
+        <div id="time" role="timer">--:--</div>
+        <div id="detail"></div>
+        <button id="toggle" disabled><i data-icon="play"></i><span>Loading</span></button>
+      </section>
+      <div id="stats">
+        <span><i data-icon="timer"></i>Study <b id="study">–</b></span>
+        <span><i data-icon="pause"></i>Breaks <b id="breaks">–</b></span>
+      </div>
+      <div id="actions">
+        <button id="mini" title="Show timer on this page" disabled>
+          <i data-icon="dock"></i>Show Mini
+        </button>
+        <button id="mix" title="Connect this tab's audio and show Mini" disabled>
+          <i data-icon="music"></i>Mix this tab
+        </button>
+      </div>
+      <p id="note" role="status" hidden></p>
+    </main>
+  </body>
+</html>

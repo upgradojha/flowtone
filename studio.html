@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Flowtone · Focus studio</title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="icon" href="icons/48.png" />
+    <script type="module" src="studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#studio"><img src="icons/48.png" alt="" />Flowtone</a>
+        <div class="clock"><span id="today"></span></div>
+      </div>
+    </header>
+
+    <main class="wrap" id="studio">
+      <section id="stage">
+        <nav id="sideRail" aria-label="Studio tools">
+          <button
+            data-open="plan"
+            id="session"
+            class="circle"
+            title="Edit intervals and session plan (S)"
+            aria-label="Edit intervals and session plan (S)"
+          >
+            <i data-i="timer"></i><span>Session</span>
+          </button>
+          <button
+            class="circle"
+            aria-controls="history"
+            aria-expanded="false"
+            id="historyBtn"
+            title="Study summary (H)"
+            aria-label="Study summary"
+          >
+            <i data-i="stats"></i>
+          </button>
+          <div class="rule"></div>
+          <button
+            class="circle"
+            id="palette"
+            data-open="appearance"
+            title="Color theme"
+            aria-label="Color theme"
+          >
+            <i data-i="palette"></i>
+          </button>
+          <button
+            id="shortcuts"
+            class="circle"
+            title="Keyboard shortcuts (?)"
+            data-open="keys"
+            aria-label="Keyboard shortcuts"
+          >
+            <i data-i="keyboard"></i>
+          </button>
+          <button
+            class="avatar"
+            id="avatar"
+            data-open="voice"
+            title="Voice, Gemini and profile"
+            aria-label="Voice, Gemini and profile"
+          >
+            P
+          </button>
+        </nav>
+        <aside id="history" hidden aria-labelledby="historyTitle">
+          <div class="heading">
+            <h2 id="historyTitle"><i data-i="stats"></i>Study summary</h2>
+            <div class="right">
+              <button
+                class="circle"
+                id="exportHistory"
+                title="Export daily totals as CSV"
+                aria-label="Export daily totals as CSV"
+              >
+                <i data-i="download"></i>
+              </button>
+              <button class="circle" id="closeHistory" aria-label="Close">
+                <i data-i="close"></i>
+              </button>
+            </div>
+          </div>
+          <div class="chips" id="periods" role="group" aria-label="Summary period">
+            <button data-period="day">Day</button><button data-period="week">Week</button
+            ><button data-period="month">Month</button><button data-period="all">All time</button>
+          </div>
+          <div id="calendarBar">
+            <button id="earlier" class="circle" aria-label="Previous period" title="Previous period">
+              <i data-i="left"></i>
+            </button>
+            <button id="when" title="Choose date" aria-label="Choose date"></button>
+            <input type="date" id="historyDate" hidden aria-label="Select a date" />
+            <button id="later" class="circle" aria-label="Next period" title="Next period">
+              <i data-i="right"></i>
+            </button>
+          </div>
+          <div class="numbers">
+            <div><span>Study time</span><strong id="studyTotal">0s</strong></div>
+            <div><span>Sessions</span><strong id="studySessions">0</strong></div>
+            <div><span>Break time</span><strong id="restTotal">0s</strong></div>
+            <div><span>Breaks</span><strong id="restCount">0</strong></div>
+          </div>
+          <div id="studySplit" aria-hidden="true">
+            <div></div>
+            <div></div>
+          </div>
+          <p id="studyMeta"></p>
+          <div id="historyRows"></div>
+          <small
+            >Select a saved run in Day to correct its totals. One timer run counts as one
+            session.</small
+          >
+        </aside>
+        <article class="hero panel">
+          <canvas id="wave" aria-hidden="true"></canvas>
+          <div class="hero-nav">
+            <time id="time" title="Local time"></time>
+            <div class="hero-tools">
+              <button id="bedtime" data-open="bed" title="Set bedtime" aria-label="Set bedtime">
+                <i data-i="moon"></i><span id="untilBed"></span>
+              </button>
+
+              <button class="circle" id="expand" aria-label="Full screen" title="Full screen">
+                <i data-i="expand"></i>
+              </button>
+            </div>
+          </div>
+          <div class="center">
+            <div class="phase">
+              <span class="led"></span><span id="phase">Focus</span><b>·</b
+              ><span id="round">1 of 4</span>
+            </div>
+            <div id="count" role="timer">25:00</div>
+            <div id="durationBar" role="group" aria-label="Study goal">
+              <button
+                id="less"
+                class="circle"
+                title="Five minutes less"
+                aria-label="Five minutes less"
+              >
+                <i data-i="minus"></i>
+              </button>
+              <label for="focusGoal"
+                >Focus
+                <input
+                  id="focusGoal"
+                  type="number"
+                  min="1"
+                  max="720"
+                  required
+                  step="1"
+                  inputmode="numeric"
+                  aria-label="Minutes of focus, excluding breaks"
+                  value="40"
+                />
+                min</label
+              >
+              <button
+                id="more"
+                class="circle"
+                title="Five minutes more"
+                aria-label="Five minutes more"
+              >
+                <i data-i="plus"></i>
+              </button>
+            </div>
+            <div id="liveTiming" hidden role="group" aria-label="Edit current interval">
+              <button id="cutMinute" title="Remove one minute (−)" aria-label="Remove one minute">
+                <i data-i="minus"></i>
+              </button>
+              <button id="editRemaining" data-open="remaining" title="Set time remaining (E)">
+                <i data-i="edit"></i>Time left
+              </button>
+              <button id="addMinute" title="Add one minute (+)" aria-label="Add one minute">
+                <i data-i="plus"></i>
+              </button>
+            </div>
+            <button id="topicLink" class="topic" data-open="plan" hidden>
+              <span id="subject">Set a study topic</span><i data-i="edit"></i>
+            </button>
+            <div id="dots" aria-hidden="true"></div>
+            <div id="upcoming"></div>
+            <div id="progressLine" hidden></div>
+          </div>
+          <div class="transport">
+            <button id="reset" class="ghost circle" title="Reset timer" aria-label="Reset timer">
+              <i data-i="reset"></i>
+            </button>
+            <button class="primary large" id="toggle"><i data-i="play"></i>Start focus</button>
+            <button
+              id="skip"
+              class="ghost circle"
+              title="Skip interval"
+              aria-label="Skip timer interval"
+            >
+              <i data-i="skip"></i>
+            </button>
+          </div>
+        </article>
+
+        <section class="panel compactAudio">
+          <section class="player">
+            <div class="trackInfo">
+              <button id="return" title="Source options" aria-label="Open music source">
+                <i data-i="music"></i>
+              </button>
+              <button
+                class="sourceInfo"
+                id="songTitle"
+                title="Manage audio sources"
+                data-open="sources"
+              >
+                <strong id="title">Connect your music</strong
+                ><span id="host">Choose Mix this tab in Flowtone or open a file in Sources.</span>
+              </button>
+            </div>
+            <div id="songControls" role="group" aria-label="Connected player" hidden>
+              <button
+                class="circle"
+                data-track="prev"
+                title="Previous track"
+                aria-label="Previous track"
+              >
+                <i data-i="prev"></i>
+              </button>
+              <button
+                class="circle"
+                data-track="play"
+                title="Play or pause song"
+                aria-label="Play or pause song"
+              >
+                <i data-i="toggleTrack"></i>
+              </button>
+              <button class="circle" data-track="next" title="Next track" aria-label="Next track">
+                <i data-i="skip"></i>
+              </button>
+            </div>
+            <div id="local" hidden>
+              <button class="circle" id="pauseMusic" aria-label="Play or pause local audio"></button>
+              <input id="position" aria-label="Playback position" type="range" step=".1" />
+            </div>
+            <div class="right">
+              <button
+                data-open="sources"
+                id="sourcesButton"
+                title="Sources and local files"
+                aria-label="Manage audio sources"
+                class="circle"
+              >
+                <i data-i="source"></i>
+              </button>
+              <div class="volume">
+                <button
+                  id="mute"
+                  title="Toggle mix sound"
+                  class="circle"
+                  aria-label="Mute or unmute mix"
+                >
+                  <i data-i="volume"></i></button
+                ><input aria-label="Master volume" type="range" id="master" value="80" />
+              </div>
+              <button
+                class="circle"
+                id="audioLabel"
+                data-open="mixer"
+                aria-label="Audio settings"
+                title="Mixer, soundscapes and effects"
+              >
+                <i data-i="sliders"></i>
+              </button>
+            </div>
+          </section>
+        </section>
+      </section>
+      <div class="foot"><span id="cue" role="status"></span><span id="status"></span></div>
+    </main>
+
+    <dialog id="correction" aria-labelledby="correctTitle">
+      <form id="correctForm">
+        <div class="heading">
+          <h2 id="correctTitle"><i data-i="edit"></i>Correct saved time</h2>
+          <button type="button" class="circle" data-close aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <p id="correctDate"></p>
+        <div class="fields">
+          <label
+            >Study · min<input id="fixStudy" type="number" min="0" max="1500" step="any" required
+          /></label>
+          <label
+            >Break · min<input id="fixRest" type="number" min="0" max="1500" step="any" required
+          /></label>
+          <label
+            >Paused · min<input id="fixPause" type="number" min="0" max="1500" step="any" required
+          /></label>
+        </div>
+        <div class="fields">
+          <label
+            >Completed rounds<input id="fixRounds" type="number" min="0" max="16" required
+          /></label>
+          <label
+            >Breaks started<input id="fixBreaks" type="number" min="0" max="16" required
+          /></label>
+        </div>
+        <p>Only this day's saved totals and CSV will change. You can restore the original values.</p>
+        <div class="actions">
+          <button type="button" id="undoCorrection">Restore original</button
+          ><button class="primary" id="saveCorrection">Save totals</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="keys">
+      <div class="heading">
+        <h2>Keyboard shortcuts</h2>
+        <button class="circle" data-close aria-label="Close"><i data-i="close"></i></button>
+      </div>
+      <div id="keyList"></div>
+      <p>
+        In Mini, click the panel before using local shortcuts. Change browser shortcuts at
+        chrome://extensions/shortcuts.
+      </p>
+    </dialog>
+    <dialog id="appearance">
+      <div class="heading">
+        <h2><i data-i="palette"></i>Color theme</h2>
+        <button class="circle" data-close aria-label="Close"><i data-i="close"></i></button>
+      </div>
+      <div id="swatches"></div>
+    </dialog>
+    <dialog id="bed">
+      <form id="bedForm">
+        <div class="heading">
+          <h2><i data-i="moon"></i>Bedtime</h2>
+          <button class="circle" type="button" data-close aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <label>Go to bed at<input type="time" id="bedInput" required /></label>
+        <p id="bedPreview"></p>
+        <div class="actions">
+          <button id="removeBed" type="button" class="subtle"><i data-i="trash"></i>Clear</button
+          ><button class="primary" id="saveBed"><i data-i="check"></i>Set bedtime</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="mixer">
+      <div class="mixer">
+        <div class="heading">
+          <h2><i data-i="sliders"></i>Audio settings</h2>
+          <div class="right">
+            <button id="save" class="small" title="Save your current mix">
+              <i data-i="bookmark"></i>Save
+            </button>
+            <button
+              class="circle"
+              id="restore"
+              title="Restore original mix"
+              aria-label="Restore original mix"
+            >
+              <i data-i="reset"></i>
+            </button>
+            <button data-close class="circle" aria-label="Close"><i data-i="close"></i></button>
+          </div>
+        </div>
+        <div class="miniTabs chips" id="audioTabs">
+          <button data-section="tune">Mixer</button><button data-section="ambient">Soundscapes</button
+          ><button data-section="extra">Effects</button>
+        </div>
+        <section id="tune" class="audioPane">
+          <div id="presets" class="chips"></div>
+          <div class="sepBox">
+            <span id="modelStatus" role="status">AI · ready</span>
+            <label class="shape"
+              >Separation<select id="separator">
+                <option value="ai">Studio HQ · Dual AI</option>
+                <option value="mini">Mini · Spleeter</option>
+                <option value="fast">Fast · video</option>
+              </select></label
+            >
+            <label id="leakRow"
+              >Leak reduction <output id="strength"></output
+              ><input id="cleanup" type="range" min="0" max="100" step="5"
+            /></label>
+            <p id="mixHint"></p>
+            <label class="shape" id="levelSetting"
+              >Normalize output<input
+                id="autoLevel"
+                type="checkbox"
+                role="switch"
+                aria-describedby="levelHint"
+            /></label>
+            <small id="levelHint"></small
+            ><label class="shape" id="fillSetting"
+              >Fill silent solos<input
+                id="fillGaps"
+                type="checkbox"
+                role="switch"
+                aria-describedby="fillHint" /></label
+            ><small id="fillHint"
+              >Optional. Fades in the other part if the selected solo drops out.</small
+            >
+          </div>
+          <div id="saved"></div>
+          <div class="section-title">
+            <h3><i data-i="mic"></i>Vocals</h3>
+            <button id="soloV">Solo</button>
+          </div>
+          <div id="vocals" class="sliderGroup"></div>
+          <div class="section-title">
+            <h3><i data-i="music"></i>Instruments</h3>
+            <button id="soloB">Solo</button>
+          </div>
+          <div id="backing" class="sliderGroup"></div>
+        </section>
+        <section class="audioPane" id="ambient" hidden>
+          <article class="scapes">
+            <div class="heading">
+              <h2>Soundscapes</h2>
+              <div class="volume">
+                <i data-i="volume"></i
+                ><input aria-label="Soundscape volume" type="range" id="sceneVolume" value="35" />
+              </div>
+            </div>
+            <div class="covers">
+              <button data-scene="Shore">
+                <canvas></canvas><span>Shore</span><i data-i="play"></i>
+              </button>
+              <button data-scene="Mist">
+                <canvas></canvas><span>Mist</span><i data-i="play"></i>
+              </button>
+              <button data-scene="Ember">
+                <canvas></canvas><span>Ember</span><i data-i="play"></i>
+              </button>
+              <button data-scene="Custom">
+                <canvas></canvas><span>Custom</span><i data-i="spark"></i>
+              </button>
+            </div>
+            <div class="sceneMeta">
+              <div id="sceneNote">Play a texture on its own or layer it over your music.</div>
+              <button data-open="custom" class="customLink" title="Create or export a custom texture">
+                Create / export
+              </button>
+            </div>
+          </article>
+        </section>
+        <section class="audioPane" id="extra" hidden>
+          <div class="heading">
+            <h3>Visualizer</h3>
+            <label class="choice"
+              ><i data-i="wave"></i
+              ><select id="waveChoice" aria-label="Waveform">
+                <option>Tides</option>
+                <option>Spectrum</option>
+                <option>Scope</option>
+                <option>Orbit</option>
+                <option>Still</option>
+              </select></label
+            >
+          </div>
+          <hr />
+          <h3>Pulse & space</h3>
+          <label class="shape"
+            >Pulse shape<select id="shape">
+              <option value="sine">Sine</option>
+              <option value="triangle">Triangle</option>
+              <option value="square">Square</option>
+            </select></label
+          >
+          <div class="sliderGroup" id="effects"></div>
+          <p>Pulse gently varies the volume. Space adds a soft echo.</p>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="remaining" aria-labelledby="remainingTitle">
+      <form id="remainForm">
+        <div class="heading">
+          <h2 id="remainingTitle">Time left</h2>
+          <button type="button" data-close class="circle" aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <label
+          >Minutes remaining<input
+            id="remainingInput"
+            type="number"
+            min="1"
+            max="720"
+            step="1"
+            required
+        /></label>
+        <small>Only this interval changes. Time already logged stays the same.</small>
+        <button class="primary"><i data-i="check"></i>Set time left</button>
+      </form>
+    </dialog>
+    <dialog id="plan">
+      <form id="planForm">
+        <div class="heading">
+          <h2><i data-i="timer"></i>Session plan</h2>
+          <button type="button" data-close class="circle" aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <label
+          >Topic · optional<input
+            name="topics"
+            maxlength="220"
+            placeholder="Python, SQL, graph algorithms"
+        /></label>
+
+        <div id="planOptions">
+          <div class="chips" id="quick">
+            <button type="button" data-set="25,5">25 / 5</button>
+            <button type="button" data-set="40,10">40 / 10</button>
+            <button type="button" data-set="50,10">50 / 10</button>
+            <button type="button" data-set="90,15">90 / 15</button>
+            <button type="button" data-block="180">3 h</button>
+            <button type="button" data-block="360">6 h</button>
+          </div>
+          <div class="goalFields">
+            <label>Goal · min<input id="goal" type="number" min="15" max="720" step="1" /></label>
+            <label
+              >Duration<select id="countBy">
+                <option value="total">Includes breaks</option>
+                <option value="focus">Study time only</option>
+                <option value="continuous">Uninterrupted</option>
+              </select></label
+            >
+          </div>
+          <div id="suggestBox">
+            <button type="button" id="recommend" class="small">
+              <i data-i="spark"></i>Suggest breaks
+            </button>
+            <small id="planPrivacy"></small>
+          </div>
+          <small id="provider" role="status"></small>
+        </div>
+        <details id="customPlan" open>
+          <summary>Edit intervals<i data-i="down"></i></summary>
+          <div class="fields">
+            <label>Focus · min<input name="work" type="number" min="1" max="720" required /></label>
+            <label>Short · min<input name="rest" type="number" min="1" max="60" required /></label>
+            <label>Rounds<input name="rounds" type="number" min="1" max="16" required /></label>
+          </div>
+          <div class="fields">
+            <label>Long · min<input name="longRest" type="number" min="1" max="90" required /></label>
+            <label
+              >Long after<select name="every">
+                <option value="2">1 short break</option>
+                <option value="3">2 short breaks</option>
+                <option value="4">3 short breaks</option>
+                <option value="5">4 short breaks</option>
+                <option value="0">No long breaks</option>
+              </select></label
+            >
+          </div>
+        </details>
+        <div class="planPreview">
+          <strong id="planTotals"></strong>
+          <div id="bands" role="img"></div>
+          <div id="cycle"></div>
+          <small id="legend"></small>
+        </div>
+        <details id="sessionLog" hidden>
+          <summary>Session details<i data-i="down"></i></summary>
+          <p id="liveStats"></p>
+          <div id="logRows"></div>
+          <small>Resetting clears this list. The Study summary keeps your elapsed time.</small>
+        </details>
+
+        <details id="schedule">
+          <summary>Clock & break audio<i data-i="down"></i></summary>
+          <label
+            >Sound on break, pause or finish<select name="breakMode">
+              <option value="lower">Lower to 20%</option>
+              <option value="silent">Fade to silence</option>
+              <option value="keep">Keep playing</option>
+            </select></label
+          >
+          <div class="fields">
+            <label>Start at · optional<input name="from" type="time" /></label>
+            <label>Stop at · optional<input name="until" type="time" /></label>
+          </div>
+          <p id="previewClock"></p>
+          <p>
+            Scheduled starts and cutoffs fade the mix in or out. Keep the player running. Reset to
+            release a cutoff.
+          </p>
+        </details>
+        <p id="planNote" role="status"></p>
+        <button class="primary" id="applyPlan"><i data-i="check"></i>Save session</button>
+      </form>
+    </dialog>
+
+    <dialog id="voice">
+      <form id="voiceForm">
+        <div class="heading">
+          <h2><i data-i="mic"></i>Voice & Gemini</h2>
+          <button type="button" data-close class="circle" aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <label>Your name<input name="name" maxlength="40" placeholder="Prashant" /></label>
+        <div class="fields">
+          <label
+            >Voice source<select name="voice">
+              <option value="device">Device</option>
+              <option value="gemini">Gemini TTS</option>
+              <option value="off">Off</option>
+            </select></label
+          >
+          <label
+            >Language<select name="language">
+              <option value="en">English</option>
+              <option value="hi">Hinglish</option>
+            </select></label
+          >
+        </div>
+        <label>Voice level · follows master<input type="range" name="voiceVolume" /></label>
+        <small class="privacy"
+          >Gemini clips are leveled before playback. The device voice has a separate low volume
+          cap.</small
+        >
+        <div id="cloud">
+          <div class="fields">
+            <label
+              >Voice<select name="speaker">
+                <option>Charon</option>
+                <option>Kore</option>
+                <option>Puck</option>
+                <option>Aoede</option>
+                <option>Fenrir</option>
+                <option>Orus</option>
+              </select></label
+            >
+            <label
+              >Model<select name="model">
+                <option value="gemini-3.8-flash-tts">Flash 3.8</option>
+                <option value="gemini-3.8-flash-lite-tts">Flash Lite 3.8</option>
+              </select></label
+            >
+          </div>
+          <label>Delivery style<textarea name="style" maxlength="240" rows="2"></textarea></label>
+        </div>
+        <label class="check"
+          ><input type="checkbox" id="contextCoach" />Personalize each phase with Gemini</label
+        >
+        <small class="privacy"
+          >With a key and voice on, Gemini gets your name, topics, goal, local time, timer history and
+          last cue at each phase change. Gemini TTS then requests audio separately. API fees may
+          apply.</small
+        >
+        <details id="keySettings">
+          <summary>Gemini API key<i data-i="down"></i></summary>
+          <label
+            >Gemini API key<input
+              id="api"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Enter your key"
+          /></label>
+          <label class="check"
+            ><input id="remember" type="checkbox" /> Keep this key on this device after Chrome
+            closes</label
+          >
+          <p>
+            Gemini receives the spoken text for TTS. Suggest breaks shares your topic, local time and
+            goal. API fees may apply. Keys saved on this device are unencrypted. The last 24 audio
+            cues are cached locally.
+          </p>
+          <div class="right">
+            <button type="button" class="small" id="forget">Remove key</button
+            ><button type="button" class="small" id="clear">Clear voice cache</button>
+          </div>
+        </details>
+        <p id="voiceNote" role="status"></p>
+        <div class="actions">
+          <button type="button" class="subtle" id="test"><i data-i="play"></i>Save & test</button
+          ><button class="primary">Save voice</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sources">
+      <div class="heading">
+        <h2><i data-i="source"></i>Audio sources</h2>
+        <button data-close class="circle" aria-label="Close"><i data-i="close"></i></button>
+      </div>
+      <p>
+        Click Flowtone and choose <b>Mix this tab</b> to connect the page and open Mini. You can also
+        press <b>Alt + Shift + U</b> on that page. Some protected players may block capture.
+      </p>
+      <div id="sourceList"></div>
+      <button id="detach" class="small" hidden>Disconnect audio</button>
+      <div class="links">
+        <a href="https://music.youtube.com/" target="_blank" rel="noopener noreferrer"
+          >YouTube Music <i data-i="open"></i
+        ></a>
+        <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"
+          >Spotify <i data-i="open"></i
+        ></a>
+        <a href="https://soundcloud.com/" target="_blank" rel="noopener noreferrer"
+          >SoundCloud <i data-i="open"></i
+        ></a>
+      </div>
+      <hr />
+      <h3>Play an audio file</h3>
+      <p>
+        Use the same mixer for a local MP3, WAV or other Chrome-supported audio file. Loading files
+        disconnects live tabs.
+      </p>
+      <form id="fileForm">
+        <label>Audio file<input name="single" type="file" accept="audio/*" required /></label>
+        <button class="primary">Load & play</button>
+      </form>
+      <hr />
+      <h3>Mix your own stems</h3>
+      <p>
+        Pick two aligned audio files you own. Both start at zero and play locally. Loading them
+        disconnects the current source.
+      </p>
+      <form id="stemForm">
+        <label>Vocals<input name="v" type="file" accept="audio/*" required /></label>
+        <label>Instruments<input name="b" type="file" accept="audio/*" required /></label>
+        <button class="primary">Load & play</button>
+      </form>
+    </dialog>
+    <dialog id="custom">
+      <div class="heading">
+        <h2>Custom soundscape</h2>
+        <button data-close class="circle" aria-label="Close"><i data-i="close"></i></button>
+      </div>
+      <p>
+        Play a few seconds of music first. Flowtone uses its average level, brightness and dynamics to
+        shape a new, slowly shifting noise layer. No recording is kept.
+      </p>
+      <label
+        >Play over<select id="base">
+          <option value="current">Current mix</option>
+          <option>Original</option>
+          <option>Instrumental</option>
+          <option>Deep focus</option>
+        </select></label
+      >
+      <p id="profile"></p>
+      <button id="download" class="subtle">Export 1 min WAV</button>
+      <p>
+        Export makes a fresh one-minute stereo texture with your current pulse settings. It excludes
+        music, stems and voice cues.
+      </p>
+      <div class="actions">
+        <button class="subtle" id="replay">Play saved</button
+        ><button class="primary" id="sample"><i data-i="spark"></i>Create & play</button>
+      </div>
+    </dialog>
+    <dialog id="saveDialog">
+      <form id="saveForm">
+        <div class="heading">
+          <h2>Save this mix</h2>
+          <button type="button" data-close class="circle" aria-label="Close">
+            <i data-i="close"></i>
+          </button>
+        </div>
+        <label
+          >Preset name<input name="label" required maxlength="28" placeholder="Evening study"
+        /></label>
+        <p>
+          The preset stores your mixer levels, effects and active texture. No track audio is saved.
+          Saving the same name replaces that preset.
+        </p>
+        <button class="primary">Save preset</button>
+      </form>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+  </body>
+</html>

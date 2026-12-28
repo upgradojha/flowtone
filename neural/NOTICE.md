@@ -1,0 +1,14 @@
+# Local separation components
+
+Flowtone runs two convolutional separation models plus an optional recurrent vocal model in a local worker. No model download or remote inference is required. The extension uses the Chrome extension policy token `wasm-unsafe-eval` to instantiate the bundled WebAssembly runtime.
+
+- **Spleeter 2stems** by Deezer Research, under the [Deezer license](LICENSE-spleeter.txt). See the [original project](https://github.com/deezer/spleeter) and [two-stem configuration](https://github.com/deezer/spleeter/blob/master/spleeter/resources/2stems.json).
+- The FP16 ONNX exports came from [csukuangfj / sherpa-onnx-spleeter-2stems-fp16](https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems-fp16). The [sherpa-onnx license](sherpa-license.txt) is included. For this release, Flowtone changed the input and output dimensions to `[2, 1, 64, 1024]`, removed intermediate shape annotations and set the sample rate metadata to 44,100 Hz in line with the original model configuration. For the compact build, convolution kernels with at least 1,000 weights use signed 8-bit storage and a per-kernel scale (peak absolute value divided by 127). ONNX converts them back to floating point for inference. This reduces disk and download size, while inference can still use floating-point memory. The two files were renamed `vocals.onnx` and `backing.onnx`.
+- **ONNX Runtime Web 1.23.2** by Microsoft. The runtime bundle, the SIMD WebAssembly binary and its loader are included under the [MIT license](ort-LICENSE.txt) with [third-party notices](ort-ThirdPartyNotices.txt).
+
+The model is used for estimation. Short streaming blocks trade some long-range context for a bounded delay. The stereo analysis uses a 4,096-sample Hann window, 1,024-sample hop and an interior stride of 40 frames with a crossfade between adjacent estimates. The first 1,024 bins feed the Spleeter networks. In Mini, content above approximately 11 kHz stays in the backing. A small reduction of stereo differences in the analysis input helps with voices placed away from center. Reconstruction uses the original phase of each channel.
+
+
+Studio HQ also uses the [Open-Unmix UMX-HQ vocals model](https://github.com/sigsep/open-unmix-pytorch) from [Zenodo](https://doi.org/10.5281/zenodo.3370489), © 2019 Inria, under the [MIT license](umx-LICENSE.txt). The [MixDirective dynamic-frame stereo ONNX conversion](https://huggingface.co/MixDirective/open-unmix-umxhq-vocals-onnx) is distributed unchanged as umxhq.onnx, SHA-256 f27742bb52b24cb039614dc76d0764e279df3eb2a9d6daa82c6daee3369ec747. See Stöter et al., 2019, [Open-Unmix](https://doi.org/10.21105/joss.01667).
+
+Flowtone supplies the 2,049-bin magnitude of the stereo midpoint to both UMX-HQ channels. It combines that estimate with the stereo Spleeter predictions and applies the resulting masks to the original complex spectra. The audio and model files stay on the device.

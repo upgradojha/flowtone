@@ -1,0 +1,130 @@
+Flowtone • Bug audit
+Baseline 1.4.0 → 1.5.0   |   27 December 2026
+
+What happened
+I simulated closing Chrome after round 1 of a four-round 40/10 plan and
+opening it the next day. Version 1.4.0 used the old end time and credited
+160 minutes of focus and 40 minutes of breaks. The expected result at
+that boundary was 40 minutes of study and zero elapsed break minutes.
+The original 51 automated tests passed despite this issue.
+
+Findings recorded before changes
+The examples marked "reproduced" used the previous build with simulated
+time or UI state. "Code review" marks a missing guard or UI path.
+
+01  High  •  Restart created study minutes  [reproduced]
+    Startup and update ran the old timer up to the present. There was no
+    checkpoint proving Chrome had remained open.
+
+02  High  •  Closing the last window left the timer running  [code review]
+    Chrome could remain in the background with no study window. Closing
+    one window also needs to leave the timer alone if others are open.
+
+03  High  •  Sleep or a late alarm created extra rounds  [reproduced]
+    A single late callback could advance several phases, then announce an
+    outdated phase. A restart also needed protection before the first alarm.
+
+04  High  •  Summary projected unobserved time  [reproduced]
+    The open Studio, Mini totals and CSV could use the wall clock to show
+    extra work before the worker had confirmed the elapsed interval.
+
+05  High  •  A missed scheduled start ran unattended  [reproduced]
+    A schedule created before shutdown was marked complete on return,
+    even when the session had never started.
+
+06  Medium  •  Offline hours appeared as manual pause time  [reproduced]
+    Pausing after a minute and returning 20 hours after the start logged
+    1,199 minutes paused. Offline gaps also distort calendar-day totals.
+
+07  High  •  Skip could silently unpause  [reproduced]
+    Skipping a paused interval started the next one immediately.
+
+08  High  •  An expired toggle could restart a session  [reproduced]
+    When a shortcut and a late deadline coincided, the old timer could
+    become done, then start a new focus session in the same command.
+
+09  Medium  •  Pinned control hid Pause  [code review]
+    A repeat icon click could collapse Mini. On restricted pages the icon
+    opened Studio instead of offering a direct timer control.
+
+10  Medium  •  Checking the timer could capture unrelated audio  [code review]
+    Clicking the pin on an audible page connected that page before showing
+    timer controls, even if the only intention was to pause study.
+
+11  Medium  •  Break announcements could use the wrong number  [reproduced]
+    Skipping the first break at zero elapsed time made the next one sound
+    like the second break although the summary recorded no previous break.
+
+12  Medium  •  Mini could offer an impossible time extension  [code review]
+    The plus button checked the duration cap but ignored a scheduled stop.
+    The worker then rejected that same request.
+
+13  Medium  •  Old inflated history had no correction path  [code review]
+    The old ledger contains totals per day, without an exact shutdown
+    timestamp. The app cannot infer which old minutes were real.
+
+14  Medium  •  Silent reminders could still incur API calls  [code review]
+    Turning the master or voice level to zero blocked playback but could
+    still send a personalized text request. Muting did not cancel every
+    pending reminder.
+
+15  Medium  •  An audio engine restart could drop mute  [code review]
+    Mute existed only in the offscreen audio document. After it was
+    recreated, device fallback or new audio could become audible again.
+
+Fixes in 1.5.0
+01  Fixed. Active timers keep local checkpoints and a separate Chrome
+    session marker. A restart uses the last confirmed elapsed time.
+02  Fixed. The last window closes the running interval into a paused
+    state. A second open window keeps it running.
+03  Fixed. A long observation gap or backward clock pauses the timer.
+    Recovery is silent. Only Resume continues interrupted work.
+04  Fixed. Startup reads go through the worker. Stale summaries and CSV
+    stop at the checkpoint until a fresh observation is available.
+05  Fixed. An interrupted waiting schedule returns to idle. An explicit
+    schedule still starts normally if Chrome remains open.
+06  Fixed. Study, break, manual pause and offline windows are separated.
+    Resuming on another date puts the new work on that date.
+07  Fixed. A skip while paused keeps the next interval paused.
+08  Fixed. An expired command reconciles the old interval only. Popup
+    pause and resume carry an identifier for the displayed timer.
+09  Fixed. The pinned icon opens a compact timer panel. Reopening Mini
+    shows its controls. Restricted pages can still use the timer panel.
+10  Fixed. Show Mini leaves audio alone. Mix this tab or Alt+Shift+U
+    explicitly connects audio. Opening the pin starts no timer or capture.
+11  Fixed. The voice coach uses earlier nonzero breaks to number this
+    one. Scheduled long breaks keep their original cadence.
+12  Fixed. Mini disables the +1 control when it would cross the cutoff.
+13  Fixed. Studio → H → Day → pencil on a saved run → Save totals.
+    Correct each affected day separately. Restore original undoes the edit.
+    No pre-existing record was silently rewritten. An interrupted run
+    must be reset or finished to appear as a saved run.
+14  Fixed. Mute, zero master and zero speech level suppress new automatic
+    coach requests. Muting cancels pending cues. A request already sent
+    may still be billed.
+15  Fixed. The current browser session holds mute independently of the
+    audio engine. It is reapplied to a new engine before playback.
+
+Verification
+• 66 automated tests passed, including 15 added tests covering the new
+  behavior. Use Node 24 to run node --test tests/*.test.mjs in the folder.
+• Simulated shutdown after the first 40-minute round and before a break
+  had elapsed gave 40 minutes study, 1 completed round, 0 minutes rest,
+  0 extra manual pause minutes. Reopening left the break paused.
+• Simulated clicks covered the toolbar, Mini, Studio, fullscreen, the
+  scheduled cutoff, correcting an old record and restoring its original.
+• Web Audio checks used synthetic signals. The output stayed silent when
+  muted at startup, during a cue and after automatic suspension settled.
+
+Limits
+The audit used code review, simulated Chrome APIs, a DOM test environment
+and Web Audio. It did not use your laptop, a real power loss, your Gemini
+key or a signed-in streaming account. This list covers the issues found
+in these checks. It cannot rule out other bugs.
+
+If a sudden exit interrupts saving, the final stretch after the last
+checkpoint may be missing. The normal alarm interval is 30 seconds.
+Chrome may delay alarms. Gaps longer than 65 seconds cause auto-pause.
+A shorter sleep in the same browser session can count. Minimized windows
+count as open. Use Pause when you stop studying. No browsing or keyboard
+activity is analyzed to infer attention.
